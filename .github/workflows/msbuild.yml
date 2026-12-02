@@ -2,7 +2,7 @@ name: MSBuild
 
 on:
   push:
-    branches: [ "bodycam-mt" ]
+    branches: [ "bodycam-mt", "dox-perf" ]
   workflow_dispatch:
 
 permissions: write-all
@@ -35,7 +35,7 @@ jobs:
         name: ${{env.PACK_GAMEDATA_NAME}}
         path: ./compressor/${{env.PACK_GAMEDATA_NAME}}
         if-no-files-found: "error"
-        retention-days: 1
+        retention-days: 7
 
   build_mt:
     name: build-mt-dx11-avx
@@ -70,7 +70,7 @@ jobs:
         name: ${{env.BUILD_CONF}}_mt_exe
         path: ./_build/_game/bin_dbg/*.exe
         if-no-files-found: "error"
-        retention-days: 1
+        retention-days: 7
 
     - name: Zip PDB
       run: |
@@ -83,7 +83,7 @@ jobs:
         name: ${{env.BUILD_CONF}}_mt_pdb
         path: ./_build/_game/bin_dbg/*.zip
         if-no-files-found: "error"
-        retention-days: 1
+        retention-days: 7
 
   release:
     needs: [pack_gamedata, build_mt]
