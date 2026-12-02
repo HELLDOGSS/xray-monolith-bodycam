@@ -2,7 +2,7 @@ name: MSBuild
 
 on:
   push:
-    branches: [ "bodycam-mt", "dox-perf" ]
+    branches: [ "dox-prof" ]
   workflow_dispatch:
 
 permissions: write-all
@@ -62,7 +62,7 @@ jobs:
 
     - name: Build DX11-AVX
       working-directory: ${{env.GITHUB_WORKSPACE}}
-      run: msbuild /m /p:Configuration=${{env.BUILD_CONF}} ${{env.SOLUTION_FILE_PATH}}
+      run: msbuild /m /p:Configuration=${{env.BUILD_CONF}} /p:XrProfiler=true ${{env.SOLUTION_FILE_PATH}}
 
     - name: Upload Exe
       uses: actions/upload-artifact@v4.6.0
@@ -112,8 +112,8 @@ jobs:
         unzip ${{env.BUILD_CONF}}_mt_pdb/*.zip -d release_mt/bin
 
         cd release_mt
-        zip -r 'STALKER-Anomaly-modded-exes-MT-TEST_DX11-AVX_${{steps.datetime.outputs.today}}.zip' ./*
-        mv 'STALKER-Anomaly-modded-exes-MT-TEST_DX11-AVX_${{steps.datetime.outputs.today}}.zip' ../
+        zip -r 'DoX-PROFILER_DX11-AVX_${{steps.datetime.outputs.today}}.zip' ./*
+        mv 'DoX-PROFILER_DX11-AVX_${{steps.datetime.outputs.today}}.zip' ../
 
     - name: Move PDBs to folder
       run: |
@@ -126,8 +126,8 @@ jobs:
         files: |
           *.zip
           pdb/*.zip
-        tag_name: "${{steps.datetime.outputs.today}}-bodycam-mt"
-        name: "${{steps.datetime.outputs.today}} Bodycam MT"
+        tag_name: "${{steps.datetime.outputs.today}}-dox-profiler"
+        name: "${{steps.datetime.outputs.today}} DoX PROFILER (olcum icin, gunluk oyun icin DEGIL)"
         body: |
           ## What's Changed
           * Added engine-level Bodycam camera and viewmodel module for the MT DX11-AVX build.
