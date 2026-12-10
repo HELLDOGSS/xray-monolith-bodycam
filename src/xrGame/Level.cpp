@@ -81,6 +81,7 @@ u32 lvInterpSteps = 0;
 #ifdef SPAWN_ANTIFREEZE
 BOOL spawn_antifreeze = TRUE;
 BOOL spawn_antifreeze_debug = FALSE;
+int spawn_antifreeze_gap_ms = 300; // DoX: min ms between parentless live spawns in game, 0 = old behaviour
 static HANDLE prefetch_thread_signal;
 // set by the prefetch thread when it has left, so the level can wait for it before freeing what it uses
 static HANDLE prefetch_thread_done = nullptr;
@@ -676,6 +677,20 @@ void CLevel::ProcessSpawnEvents()
         }
 	}
 
+	// DoX: deferred live spawns go first once the gap has passed (they keep their order: parent before its items)
+	const u32 dox_now = Device.dwTimeGlobal;
+	const bool dox_gap_on = spawn_antifreeze_gap_ms > 0 && g_bootComplete;
+	if (!dox_deferred_spawns.empty() && (!dox_gap_on || dox_now - dox_last_live_spawn >= (u32)spawn_antifreeze_gap_ms))
+	{
+		events_to_process.insert(events_to_process.begin(), dox_deferred_spawns.begin(), dox_deferred_spawns.end());
+		for (auto& d : dox_deferred_spawns_data)
+			spawn_events_data_copy.insert(d);
+		dox_deferred_spawns.clear();
+		dox_deferred_spawns_data.clear();
+		dox_deferred_ids.clear();
+	}
+	bool dox_live_spawned = false;
+
 	for (const auto& E : events_to_process)
 	{
 		auto data = make_intrusive<ProcessNetPacket>();
@@ -689,6 +704,19 @@ void CLevel::ProcessSpawnEvents()
 		u16 parent_id;
 		shared_str section;
 		u16 obj_id = GetSpawnInfo(P, parent_id, section);
+		bool dox_live = false;
+
+		// DoX: items of a deferred parent wait with it (else the parent check below drops them)
+		if (parent_id != 0xffff && dox_deferred_ids.find(parent_id) != dox_deferred_ids.end())
+		{
+			dox_deferred_spawns.push_back(E);
+			auto d = spawn_events_data_copy.find(obj_id);
+			if (d != spawn_events_data_copy.end())
+				dox_deferred_spawns_data.insert(*d);
+			if (obj_id != 0xffff)
+				dox_deferred_ids.insert(obj_id);
+			continue;
+		}
 
 		// Parent left the level while this spawn waited, so the item would drop where the parent stood
 		if (parent_id != 0xffff)
@@ -754,10 +782,32 @@ void CLevel::ProcessSpawnEvents()
 			}
 		}
 
+		// DoX: parentless stalker/monster -> one per spawn_antifreeze_gap_ms
+		if (dox_gap_on && parent_id == 0xffff && obj_id != 0xffff && ai().get_alife())
+		{
+			CSE_ALifeDynamicObject* a = ai().alife().objects().object(obj_id, true);
+			dox_live = a && a->cast_monster_abstract();
+			if (dox_live && (dox_live_spawned || dox_now - dox_last_live_spawn < (u32)spawn_antifreeze_gap_ms))
+			{
+				if (spawn_antifreeze_debug) Msg("[ProcessSpawnEvents] live spawn deferred (gap), section %s, obj_id %d", section.c_str(), obj_id);
+				dox_deferred_spawns.push_back(E);
+				auto d = spawn_events_data_copy.find(obj_id);
+				if (d != spawn_events_data_copy.end())
+					dox_deferred_spawns_data.insert(*d);
+				dox_deferred_ids.insert(obj_id);
+				continue;
+			}
+		}
+
 	spawn:
 		u16 dummy16;
 		P.r_begin(dummy16);
 		cl_Process_Spawn(P);
+		if (dox_live)
+		{
+			dox_last_live_spawn = dox_now;
+			dox_live_spawned = true;
+		}
 	}
 }
 #endif
@@ -1081,10 +1131,9 @@ void CLevel::OnFrame()
 			queueEmpty = spawn_events->queue.empty();
 		}
 		if (!queueEmpty)
-		{
 			SortSpawnEventsQueue();
+		if (!queueEmpty || HasDeferredSpawns())
 			ProcessSpawnEvents();
-		}
 	}
 #endif
 

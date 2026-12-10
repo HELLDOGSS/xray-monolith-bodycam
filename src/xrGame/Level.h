@@ -271,6 +271,14 @@ private:
 	bool PostponedSpawnFind(u16 id, const NET_Event& E) const;
 	bool PostponedSpawnFind(u16 id, NET_Packet& P) const;
 	bool SpawnEventCompare(const NET_Event& a, const NET_Event& b) const;
+	// DoX: parentless live spawns (stalkers/monsters) one by one, spawn_antifreeze_gap_ms apart.
+	// Main thread only (ProcessSpawnEvents), so no lock.
+	xr_vector<NET_Event> dox_deferred_spawns;
+	spawn_events_data_map dox_deferred_spawns_data;
+	xr_set<u16> dox_deferred_ids;
+	u32 dox_last_live_spawn = 0;
+public:
+	bool HasDeferredSpawns() const { return !dox_deferred_spawns.empty(); }
 #endif	
 
 public:
