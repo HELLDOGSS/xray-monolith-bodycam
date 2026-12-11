@@ -58,6 +58,16 @@ MotionID CStalkerAnimationManager::global_critical_hit()
 		)
 	);
 
+	// [DoX] Critical hit starts only with a slot 1-3 weapon (critical_wound_external_conditions_suitable), but the NPC can
+	// switch weapon while wounded (e.g. PM slot 1 -> MTS-255 slot 9). Then m_global index below goes out of range, the
+	// exception is caught every frame ("! error in stalker ..." + inventory dump) and the NPC never leaves the wounded
+	// state. End the critical hit the same way its animation callback does.
+	if (!weapon || weapon->animation_slot() < 1 || weapon->animation_slot() > 3)
+	{
+		object().remove_critical_hit();
+		return (MotionID());
+	}
+
 	u32 animation_slot = weapon->animation_slot();
 	VERIFY(animation_slot >= 1);
 	VERIFY(animation_slot <= 3);

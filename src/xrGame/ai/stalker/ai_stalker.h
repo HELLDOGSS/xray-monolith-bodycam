@@ -789,7 +789,9 @@ private:
 	void on_enemy_wounded_or_killed(const CAI_Stalker* wounded_or_killed);
 	void notify_on_wounded_or_killed(CObject* object);
 	void notify_on_wounded_or_killed();
+public: // [DoX] stalker_animation_global.cpp ends a critical hit when the active weapon has no critical-hit set
 	void xr_stdcall remove_critical_hit();
+private:
 	//////////////////////////////////////////////////////////////////////////
 private:
 	bool m_registered_in_combat_on_migration;
