@@ -76,6 +76,8 @@ extern ECORE_API float ps_r__Detail_l_aniso;
 extern ECORE_API float ps_r__Detail_density;
 extern ECORE_API float ps_r__Detail_height;
 extern ECORE_API int ps_r__detail_shadow_cull;
+extern ECORE_API int ps_r__light_shadow_max_npc;
+extern ECORE_API int ps_r__light_shadow_max_items;
 extern ECORE_API int ps_r__detail_rows;
 extern ECORE_API int ps_r__detail_inst;
 extern ECORE_API int ps_r__detail_inst_res;

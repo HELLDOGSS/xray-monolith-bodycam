@@ -131,6 +131,8 @@ float ps_r__Detail_l_aniso = 0.25f;
 float ps_r__Detail_density = 0.3f;
 float ps_r__Detail_height = 1.0f;
 int ps_r__detail_shadow_cull = 1;
+int ps_r__light_shadow_max_npc = 3;   // DoX: per point/spot light, max animated (NPC/mutant) shadow casters, 0 = unlimited
+int ps_r__light_shadow_max_items = 3; // DoX: per point/spot light, max other dynamic shadow casters (items, furniture), 0 = unlimited
 int ps_r__detail_rows = 1;
 int ps_r__detail_inst = 1;
 int ps_r__detail_inst_res = 1;
@@ -1421,6 +1423,8 @@ void xrRender_initconsole()
 	//AVO: extended from 0.2 to 0.04 and replaced variable
 	CMD4(CCC_Float, "r__detail_height", &ps_current_detail_height, 0.5f, 2.0f);
 	CMD4(CCC_Integer, "r__detail_shadow_cull", &ps_r__detail_shadow_cull, 0, 1);
+	CMD4(CCC_Integer, "r__light_shadow_max_npc", &ps_r__light_shadow_max_npc, 0, 64);
+	CMD4(CCC_Integer, "r__light_shadow_max_items", &ps_r__light_shadow_max_items, 0, 64);
 	CMD4(CCC_Integer, "r__detail_rows", &ps_r__detail_rows, 0, 1);
 	CMD4(CCC_Integer, "r__detail_inst", &ps_r__detail_inst, 0, 1);
 	CMD4(CCC_Integer, "r__detail_inst_res", &ps_r__detail_inst_res, 0, 1);

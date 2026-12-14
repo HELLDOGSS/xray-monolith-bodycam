@@ -232,7 +232,11 @@ void CRender::render_lights(light_Package& LP)
 								L->GMLight.r_dsgraph_capture_static();
 								L->m_moving_frames++;
 							}
+							L->GMLight.i_shadow_cap_npc = (u32)ps_r__light_shadow_max_npc;
+							L->GMLight.i_shadow_cap_items = (u32)ps_r__light_shadow_max_items;
 							L->GMLight.r_dsgraph_capture_dynamic(L->ignore_object);
+							L->GMLight.i_shadow_cap_npc = 0;
+							L->GMLight.i_shadow_cap_items = 0;
 						}
 					}
 

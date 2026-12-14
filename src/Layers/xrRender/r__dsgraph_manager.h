@@ -22,6 +22,10 @@ public:
 	CFrustum								i_frustum;		// input:	"view" frustum
 	Fmatrix									i_mXFORM;		// input:	4x4 xform
 	CSector* i_start;		// input:	starting point
+	// DoX: shadow caster caps for point/spot light capture (0 = unlimited), set by lights_render only
+	u32										i_shadow_cap_npc = 0;
+	u32										i_shadow_cap_items = 0;
+	xr_vector<std::pair<float, IRenderable*>>	dox_cap_npc, dox_cap_items; // DoX: per-manager scratch, no shared state between lights
 	xrCriticalSection						P_CS;
 	xrSRWLock								S_LC;
 

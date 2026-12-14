@@ -988,6 +988,16 @@ void CDSGraphManager::r_dsgraph_capture_dynamic(CObject* O)
 
 			}
 
+			// DoX: point/spot light shadow pass may cap dynamic casters (nearest N animated + nearest N other)
+			const bool dox_cap = i_mask[CDSGraphManager::fl_shmap] && !i_mask[CDSGraphManager::fl_normal] && (i_shadow_cap_npc || i_shadow_cap_items);
+			IRenderable* dox_cap_actor = nullptr;
+			if (dox_cap)
+			{
+				dox_cap_npc.clear(); dox_cap_items.clear();
+				if (g_pGameLevel)
+					if (CObject* VE = g_pGameLevel->CurrentViewEntity())
+						dox_cap_actor = VE->dcast_Renderable();
+			}
 			// Determine visibility for dynamic part of scene
 			for (u32 o_it = 0; o_it < lstRenderables.size(); o_it++)
 			{
@@ -1074,6 +1084,13 @@ void CDSGraphManager::r_dsgraph_capture_dynamic(CObject* O)
 								T->update(renderable);
 						}
 #endif
+						if (dox_cap && !(spatial->spatial.type & STYPE_PARTICLE) && renderable != dox_cap_actor)
+						{
+							IRenderVisual* vis = renderable->renderable.visual;
+							const float d2 = spatial->spatial.sphere.P.distance_to_sqr(i_vBase);
+							((vis && vis->dcast_PKinematicsAnimated()) ? dox_cap_npc : dox_cap_items).emplace_back(d2, renderable);
+							break;
+						}
 						if (i_mask[CDSGraphManager::fl_normal] && !(spatial->spatial.type & STYPE_PARTICLE))
 							set_Object(renderable);
 
@@ -1092,6 +1109,20 @@ void CDSGraphManager::r_dsgraph_capture_dynamic(CObject* O)
 						break;
 					}
 				}
+			}
+			if (dox_cap)
+			{
+				auto by_dist = [](const std::pair<float, IRenderable*>& a, const std::pair<float, IRenderable*>& b) { return a.first < b.first; };
+				auto emit = [&](xr_vector<std::pair<float, IRenderable*>>& v, u32 cap)
+				{
+					const u32 n_all = (u32)v.size();
+					const u32 n = cap ? _min(cap, n_all) : n_all;
+					if (n < n_all) std::partial_sort(v.begin(), v.begin() + n, v.end(), by_dist);
+					for (u32 k = 0; k < n; ++k) v[k].second->renderable_Render(dcast_IPortalTraverser());
+					v.clear();
+				};
+				emit(dox_cap_npc, i_shadow_cap_npc);
+				emit(dox_cap_items, i_shadow_cap_items);
 			}
 		}
 	}
